@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeonX Calculator</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: #070b12;
+      color: white;
+    }
+
+    .calculator {
+      background: linear-gradient(145deg, #141e2d, #0c1320);
+      border: 1px solid rgba(90, 230, 255, .2);
+      box-shadow: 0 30px 100px rgba(0,0,0,.6),
+                  0 0 50px rgba(0,220,255,.08);
+    }
+
+    .screen {
+      background: linear-gradient(135deg, #0a1621, #101c2c);
+      border: 1px solid rgba(0,220,255,.15);
+      box-shadow: inset 0 0 30px rgba(0,220,255,.04);
+    }
+
+    .key {
+      height: 70px;
+      border-radius: 18px;
+      font-size: 22px;
+      font-weight: 600;
+      transition: .2s ease;
+      background: #1c2939;
+      border: 1px solid rgba(255,255,255,.04);
+      color: #e8f5ff;
+    }
+
+    .key:hover {
+      transform: translateY(-3px);
+      background: #293b50;
+      box-shadow: 0 8px 20px rgba(0,220,255,.12);
+    }
+
+    .key:active {
+      transform: scale(.94);
+    }
+
+    .action {
+      background: #183b47;
+      color: #51e8ed;
+    }
+
+    .operator {
+      background: linear-gradient(145deg,#164d62,#153b55);
+      color: #5deaff;
+      border-color: rgba(0,220,255,.15);
+    }
+
+    .equal {
+      background: linear-gradient(135deg,#00d9d4,#258bfa);
+      color: #03121d;
+      box-shadow: 0 5px 25px rgba(0,220,255,.25);
+    }
+
+    .equal:hover {
+      background: linear-gradient(135deg,#53fff3,#57aaff);
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+
+    .dot {
+      color: #55eaff;
+    }
+
+    .history {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: .3s ease;
+    }
+
+    .history.open {
+      max-height: 160px;
+      opacity: 1;
+      margin-bottom: 15px;
+    }
+
+    .orb {
+      position: fixed;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: .13;
+      pointer-events: none;
+    }
+
+    @media(max-width: 450px) {
+      .key {
+        height: 62px;
+        font-size: 19px;
+        border-radius: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="orb bg-cyan-400 top-0 left-0"></div>
+  <div class="orb bg-blue-600 bottom-0 right-0"></div>
+
+  <main class="w-full max-w-[420px] relative">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-7 px-1">
+
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-7 h-7 text-black" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="2"/>
+            <path d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/>
+          </svg>
+        </div>
+
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">
+            Neon<span class="text-cyan-400">X</span>
+          </h1>
+          <p class="text-gray-500 text-[10px] tracking-[3px] uppercase">
+            Smart Calculator
+          </p>
+        </div>
+      </div>
+
+      <div class="text-cyan-400 text-xs border border-cyan-400/20 rounded-full px-3 py-2">
+        ● ONLINE
+      </div>
+
+    </header>
+
+    <!-- Calculator -->
+    <section class="calculator rounded-[30px] p-5 sm:p-6">
+
+      <!-- Screen -->
+      <div class="screen rounded-2xl p-5 mb-5 min-h-[155px] flex flex-col justify-end text-right">
+
+        <p id="expression" class="text-gray-500 text-sm mb-3 min-h-5"></p>
+
+        <h2 id="display" class="text-5xl font-bold tracking-tight overflow-x-auto whitespace-nowrap">
+          0
+        </h2>
+
+        <p class="text-cyan-400 text-[10px] tracking-[3px] mt-3">
+          CALCULATION OUTPUT
+        </p>
+
+      </div>
+
+      <!-- History -->
+      <div class="flex justify-between items-center mb-4">
+
+        <button onclick="toggleHistory()" class="flex items-center gap-2 text-gray-400 text-sm hover:text-cyan-400 transition">
+          <span>◷</span>
+          Calculation History
+          <span id="arrow">⌄</span>
+        </button>
+
+        <button onclick="clearHistory()" class="text-gray-500 hover:text-red-400 transition text-sm">
+          Clear all
+        </button>
+
+      </div>
+
+      <div id="history" class="history bg-black/20 rounded-xl px-3 mb-0">
+        <div id="historyItems" class="space-y-2 py-3 max-h-36 overflow-y-auto text-sm">
+          <p class="text-gray-500 text-center">No history yet</p>
+        </div>
+      </div>
+
+      <!-- Keypad -->
+      <div class="grid grid-cols-4 gap-3">
+
+        <button onclick="clearAll()" class="key action">AC</button>
+        <button onclick="deleteLast()" class="key action text-base">DEL</button>
+        <button onclick="percentage()" class="key action">%</button>
+        <button onclick="chooseOperator('/')" class="key operator">÷</button>
+
+        <button onclick="append('7')" class="key">7</button>
+        <button onclick="append('8')" class="key">8</button>
+        <button onclick="append('9')" class="key">9</button>
+        <button onclick="chooseOperator('*')" class="key operator">×</button>
+
+        <button onclick="append('4')" class="key">4</button>
+        <button onclick="append('5')" class="key">5</button>
+        <button onclick="append('6')" class="key">6</button>
+        <button onclick="chooseOperator('-')" class="key operator">−</button>
+
+        <button onclick="append('1')" class="key">1</button>
+        <button onclick="append('2')" class="key">2</button>
+        <button onclick="append('3')" class="key">3</button>
+        <button onclick="chooseOperator('+')" class="key operator">+</button>
+
+        <button onclick="append('0')" class="key zero">0</button>
+        <button onclick="append('.')" class="key dot">.</button>
+        <button onclick="calculate()" class="key equal text-3xl">=</button>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="flex justify-between items-center mt-7 pt-5 border-t border-white/5">
+        <p class="text-gray-500 text-xs">NEONX V3.0</p>
+        <p class="text-gray-400 text-xs">
+          Crafted with <span class="text-cyan-400">♥</span> by Makara
+        </p>
+      </footer>
+
+    </section>
+
+    <p class="text-center text-gray-600 text-xs mt-5">
+      Designed for simplicity and precision.
+    </p>
+
+  </main>
+
+  <script>
+    let current = "0";
+    let first = "";
+    let operator = null;
+    let reset = false;
+    let historyData = [];
+
+    const display = document.getElementById("display");
+    const expression = document.getElementById("expression");
+
+    function symbol(op) {
+      return { "+": "+", "-": "−", "*": "×", "/": "÷" }[op];
+    }
+
+    function update() {
+      display.textContent = current;
+      if (operator) {
+        expression.textContent = first + " " + symbol(operator);
+      }
+    }
+
+    function append(value) {
+      if (current === "Error") clearAll();
+
+      if (reset) {
+        current = value === "." ? "0." : value;
+        reset = false;
+        update();
+        return;
+      }
+
+      if (value === "." && current.includes(".")) return;
+
+      if (current === "0" && value !== ".") {
+        current = value;
+      } else if (current.length < 15) {
+        current += value;
+      }
+
+      update();
+    }
+
+    function chooseOperator(op) {
+      if (current === "Error") return;
+
+      if (operator && !reset) calculate();
+
+      first = current;
+      operator = op;
+      reset = true;
+      update();
+    }
+
+    function calculate() {
+      if (!operator || reset) return;
+
+      let a = Number(first);
+      let b = Number(current);
+      let answer;
+
+      switch (operator) {
+        case "+": answer = a + b; break;
+        case "-": answer = a - b; break;
+        case "*": answer = a * b; break;
+        case "/": answer = b === 0 ? "Error" : a / b; break;
+      }
+
+      if (typeof answer === "number" && !Number.isFinite(answer)) {
+        answer = "Error";
+      }
+
+      const formula = `${first} ${symbol(operator)} ${current}`;
+      const formatted = answer === "Error"
+        ? "Error"
+        : String(Number(answer.toPrecision(12)));
+
+      expression.textContent = formula + " =";
+
+      if (formatted !== "Error") {
+        historyData.unshift({ formula, formatted });
+        historyData = historyData.slice(0, 10);
+        renderHistory();
+      }
+
+      current = formatted;
+      operator = null;
+      first = "";
+      reset = true;
+      display.textContent = current;
+    }
+
+    function clearAll() {
+      current = "0";
+      first = "";
+      operator = null;
+      reset = false;
+      expression.textContent = "";
+      update();
+    }
+
+    function deleteLast() {
+      if (current === "Error" || reset) {
+        current = "0";
+        reset = false;
+      } else {
+        current = current.slice(0, -1) || "0";
+      }
+      update();
+    }
+
+    function percentage() {
+      if (current === "Error") return;
+      current = String(Number(current) / 100);
+      update();
+    }
+
+    function toggleHistory() {
+      const panel = document.getElementById("history");
+      panel.classList.toggle("open");
+      document.getElementById("arrow").textContent =
+        panel.classList.contains("open") ? "⌃" : "⌄";
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyItems");
+
+      if (!historyData.length) {
+        list.innerHTML = '<p class="text-gray-500 text-center">No history yet</p>';
+        return;
+      }
+
+      list.innerHTML = historyData.map((item, index) => `
+        <button onclick="selectHistory(${index})"
+          class="w-full flex justify-between gap-3 p-3 rounded-lg hover:bg-cyan-400/10 transition">
+          <span class="text-gray-400">${item.formula}</span>
+          <span class="text-cyan-400 font-bold">${item.formatted}</span>
+        </button>
+      `).join("");
+    }
+
+    function selectHistory(index) {
+      current = historyData[index].formatted;
+      operator = null;
+      first = "";
+      reset = true;
+      expression.textContent = historyData[index].formula + " =";
+      update();
+    }
+
+    function clearHistory() {
+      historyData = [];
+      renderHistory();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (/^[0-9]$/.test(e.key)) append(e.key);
+      else if (e.key === ".") append(".");
+      else if (["+", "-", "*", "/"].includes(e.key)) chooseOperator(e.key);
+      else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        calculate();
+      }
+      else if (e.key === "Backspace") deleteLast();
+      else if (e.key === "Escape") clearAll();
+      else if (e.key === "%") percentage();
+    });
+
+    update();
+  </script>
+
+</body>
+</html>
